@@ -1,6 +1,7 @@
 #!/usr/bin/env python
 
 import os
+import re
 import sys
 import unicodedata
 import textwrap
@@ -51,6 +52,15 @@ def remove_diacritic(input_str):
     nfkd_form = unicodedata.normalize("NFKD", input_str)
     only_ascii = nfkd_form.encode("ASCII", "ignore")
     return only_ascii.decode()
+
+
+def event_filename(event_date, topic):
+    # pyvo-data only accepts ASCII letters, digits, hyphens and underscores
+    # after the date. Keep the original topic in the YAML itself.
+    name = re.sub(r"[^a-zA-Z0-9_-]+", "-", remove_diacritic(topic)).strip("-")
+    if not name:
+        return "{}.yaml".format(event_date)
+    return "{}-{}.yaml".format(event_date, name)
 
 
 if __name__ == "__main__":
@@ -136,8 +146,7 @@ if __name__ == "__main__":
 
     event_file_content = load_and_fill_template(**data)
     event_date = data["start"].split()[0]
-    event_name = remove_diacritic(data["topic"]).replace(" ", "-")
-    event_file_name = "{}-{}.yaml".format(event_date, event_name)
+    event_file_name = event_filename(event_date, data["topic"])
 
     dest_file_name = os.path.join(
         DIR, "series", args.serie, "events", event_file_name
